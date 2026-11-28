@@ -33,7 +33,7 @@ export default function ObatBatchSummary({ id, className }: Props) {
   return (
     <Panel title="Estimasi sisa per batch" className={className} bodyClassName="px-0 pb-2">
       {!isLoading && data && data.length > 0 && (
-        <p className="px-5 pb-3 text-sm text-muted-foreground">Dihitung dengan asumsi FIFO: stok terlama dipakai lebih dulu.</p>
+        <p className="px-5 pb-3 text-sm text-muted-foreground">Dihitung dengan asumsi FEFO: batch yang paling cepat kedaluwarsa dipakai lebih dulu.</p>
       )}
 
       {isLoading ? (
