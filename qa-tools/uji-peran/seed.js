@@ -16,7 +16,12 @@ module.exports = async function seed(DB) {
   await c.query('UPDATE users SET last_seen_at = NULL');
   const id = Object.fromEntries((await c.query('SELECT username, id, nama, role FROM users')).rows.map((r) => [r.username, r]));
 
-  const sup = (await c.query("INSERT INTO supplier (nama) VALUES ('PBF Uji Peran') RETURNING id")).rows[0].id;
+  const sup = (await c.query("INSERT INTO supplier (nama, lead_time_avg) VALUES ('PBF Uji Peran', 3) RETURNING id")).rows[0].id;
+  // Backend menghitung ulang demand/ROP semua obat 10 detik setelah menyala (sejak 28 Nov 2026), dari penjualan sejak
+  // tanggal cut-off. Cut-off 9 hari lalu + riwayat penjualan di bawah membuat status hasil hitungan tetap sesuai maksud.
+  await c.query(
+    `INSERT INTO pengaturan (key, value) VALUES ('tanggal_cutoff', to_char(CURRENT_DATE - 9, 'YYYY-MM-DD'))
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`);
   const obat = [
     // kode, nama, kategori, satuan, isi/dus, hb, hj, stok, rop, D/tahun, S, H
     ['UJP-001', 'Paracetamol Uji 500mg', 'Analgesik', 'tablet', 10, 500, 800, 300, 60, 3650, 45000, 100],
@@ -49,6 +54,15 @@ module.exports = async function seed(DB) {
      VALUES (CURRENT_DATE - 1, $1, 5, 'Penjualan', $2, 305, 300, 800),
             (CURRENT_DATE - 2, $1, 2, 'Rusak', NULL, 307, 305, 800)`,
     [idObat['UJP-001'], id.admin.id]);
+  // Penjualan 9 dan 8 hari lalu (lebih lama dari catatan Paracetamol di atas, jadi urutan daftar Stok Keluar tidak
+  // berubah). Dengan LT 3: Amoxicillin (stok 40) Harus Reorder, Vitamin (0) Habis, Antasida (70) Mendekati ROP,
+  // Omeprazole dan Cetirizine Aman. Paracetamol Aman dari penjualannya sendiri.
+  for (const [kode, x] of [['UJP-002', 25], ['UJP-003', 20], ['UJP-004', 35], ['UJP-005', 20], ['UJP-006', 10]]) {
+    await c.query(
+      `INSERT INTO barang_keluar (tanggal, obat_id, jumlah, keterangan, user_id, stok_sebelum, stok_sesudah)
+       VALUES (CURRENT_DATE - 9, $1, $2, 'Penjualan', $3, 0, 0), (CURRENT_DATE - 8, $1, $2, 'Penjualan', $3, 0, 0)`,
+      [idObat[kode], x, id.admin.id]);
+  }
 
   // Riwayat aktivitas 20 hari (admin dan staf1) + 4 login gagal beruntun (username tidak dikenal) beberapa menit lalu.
   const halaman = ['/dashboard', '/obat', '/barang-masuk', '/barang-keluar', '/laporan'];

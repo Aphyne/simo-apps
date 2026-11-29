@@ -85,6 +85,8 @@ async function bersihkan() {
       },
     });
     await siap(`http://localhost:${BE_PORT}/api/health`, 'backend');
+    // Tunggu hitung ulang saat server menyala (10 detik, jobs/hitungUlangHarian.js) selesai, supaya status obat tetap.
+    await tunggu(12000);
 
     console.log('> playwright test (uji-peran)…\n');
     const pw = spawnSync(process.execPath, [path.join(ROOT, 'node_modules/@playwright/test/cli.js'), 'test', '-c', path.join(ROOT, 'uji-peran/playwright.config.js'), ...bawaPW], {

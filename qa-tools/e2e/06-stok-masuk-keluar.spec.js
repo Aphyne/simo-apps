@@ -213,8 +213,11 @@ test.describe('Stok Masuk dan Stok Keluar', () => {
     // total berada di kolom paling kanan (sejajar kolom Subtotal)
     const kolomTerakhir = dialog.locator('thead th').last();
     const sel = dialog.locator('tfoot tr').last().locator('td').last();
-    const [a, b] = [await kolomTerakhir.boundingBox(), await sel.boundingBox()];
-    expect(Math.abs((a.x + a.width) - (b.x + b.width))).toBeLessThan(3);
+    // Diukur berulang sampai animasi buka dialog selesai (saat masih bergerak, selisihnya bisa sempat > 3 px).
+    await expect.poll(async () => {
+      const [a, b] = [await kolomTerakhir.boundingBox(), await sel.boundingBox()];
+      return Math.abs((a.x + a.width) - (b.x + b.width));
+    }).toBeLessThan(3);
     // tanpa pemeriksa total faktur
     await expect(dialog.getByText('Total di faktur kertas')).toHaveCount(0);
     await page.keyboard.press('Escape');
@@ -432,8 +435,11 @@ test.describe('Stok Masuk dan Stok Keluar', () => {
     await expect(dialog.locator('tfoot')).toContainText(rp(3 * d.a.harga + 4 * d.b.harga));
     const kolomTerakhir = dialog.locator('thead th').last();
     const sel = dialog.locator('tfoot td').last();
-    const [a, b] = [await kolomTerakhir.boundingBox(), await sel.boundingBox()];
-    expect(Math.abs((a.x + a.width) - (b.x + b.width))).toBeLessThan(3);
+    // Diukur berulang sampai animasi buka dialog selesai (saat masih bergerak, selisihnya bisa sempat > 3 px).
+    await expect.poll(async () => {
+      const [a, b] = [await kolomTerakhir.boundingBox(), await sel.boundingBox()];
+      return Math.abs((a.x + a.width) - (b.x + b.width));
+    }).toBeLessThan(3);
     await page.keyboard.press('Escape');
     // kembali ke Per obat
     await page.getByRole('radio', { name: 'Per obat' }).click();

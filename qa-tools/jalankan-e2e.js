@@ -91,6 +91,9 @@ async function bersihkan() {
       },
     });
     await siap(`http://localhost:${BE_PORT}/api/health`, 'backend');
+    // Backend menghitung ulang semua obat 10 detik setelah menyala (jobs/hitungUlangHarian.js). Tunggu sampai selesai,
+    // supaya uji tidak kadang memotret angka sebelum dan kadang sesudah hitung ulang (tangkapan Data Obat jadi tidak stabil).
+    await tunggu(12000);
 
     console.log('> frontend next start (port %d)…', FE_PORT);
     mulai(process.execPath, [path.join(FE_DIR, 'node_modules/next/dist/bin/next'), 'start', '-p', String(FE_PORT)], { cwd: FE_DIR });
