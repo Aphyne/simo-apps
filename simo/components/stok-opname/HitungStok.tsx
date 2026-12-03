@@ -125,6 +125,9 @@ export default function HitungStok({ sp, ubahParam, onLihatRiwayat }: Props) {
   // diisi tidak hilang di tengah ketikan. Berlaku selama saringan, cari, dan kategori tidak berubah.
   const [beku, setBeku] = useState<{ kunci: string; ids: Set<number> } | null>(null)
   const kunciSaring = `${saring}|${search}|${kategori}`
+  // Beku dibuang begitu saringan/cari/kategori berganti (termasuk lewat "Semua"), supaya kembali ke saringan yang sama
+  // tidak memakai daftar lama. Disesuaikan saat render (pola React untuk state turunan), bukan lewat efek.
+  if (beku && beku.kunci !== kunciSaring) setBeku(null)
 
   useEffect(() => {
     try {
@@ -354,7 +357,7 @@ export default function HitungStok({ sp, ubahParam, onLihatRiwayat }: Props) {
                           value={b.isian.fisik}
                           onChange={(e) => ubahIsian(obat.id, { fisik: e.target.value })}
                           onKeyDown={(e) => lompatBerikut(e, obat.id)}
-                          className="h-10 w-24 rounded-xl text-right tabular-nums"
+                          className="h-10 w-24 scroll-mb-32 rounded-xl text-right tabular-nums"
                         />
                         {b.fisikSalah && <p id={idFisik} role="alert" className="mt-1 text-xs text-destructive">Isi bilangan bulat 0 atau lebih</p>}
                       </TableCell>
