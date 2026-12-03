@@ -152,7 +152,7 @@ const FITUR = [
   {
     label: 'Pesan ulang', judul: <>Tahu <Miring>kapan</Miring> harus memesan.</>,
     isi: 'Setiap obat punya titik pesan ulang (ROP) yang dihitung dari penjualannya. Begitu stok menyentuh batas itu, Dashboard dan lonceng langsung memberi tahu.',
-    poin: ['Status Habis, Harus reorder, dan Mendekati ROP', 'Keranjang pesanan dikelompokkan per supplier', 'Surat Pesanan PDF, atau kirim lewat WhatsApp'],
+    poin: ['Status Habis, Stok menipis, dan Mendekati ROP', 'Keranjang pesanan dikelompokkan per supplier', 'Surat Pesanan PDF, atau kirim lewat WhatsApp'],
     foto: fotoReorder, alt: 'Halaman Reorder SIMO: daftar obat yang perlu dipesan dan keranjang per supplier', L: 126, x0: 0.195, y0: 0.18,
   },
   {

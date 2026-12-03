@@ -21,7 +21,7 @@ export function useDashboardSummary() {
           pendapatan_hari_ini?: number
           penjualan_tanpa_harga?: number
           penjualan_transaksi?: number
-          obat_segera_habis?: number
+          obat_stok_menipis?: number
           kedaluwarsa_lewat?: number
         }
         obat_mendesak: {

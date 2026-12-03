@@ -30,10 +30,10 @@ function bacaKeranjang(): Record<number, number> {
   }
 }
 
-// Belum habis, tetapi stok cukup kurang dari 7 hari menurut kebutuhan harian (demand_harian dari perhitungan EOQ/ROP).
-function habisDalamSeminggu(it: ReorderAlertItem): boolean {
-  const harian = Number(it.demand_harian)
-  return it.stok > 0 && harian > 0 && it.stok / harian <= 7
+// Stok menipis = belum habis tetapi sudah di bawah ROP. Daftar Reorder = stok habis + stok menipis (arahan dosen 3 Des 2026),
+// jadi dua ubin pertama selalu menjumlah ke isi daftar.
+function stokMenipis(it: ReorderAlertItem): boolean {
+  return it.stok > 0
 }
 
 function IsiReorderPage() {
@@ -48,9 +48,9 @@ function IsiReorderPage() {
   const { sp, ubahParam } = useFilterUrl()
   const supplierUrl = sp.get('supplier') ?? 'semua'
   const search = sp.get('q') ?? ''
-  // ?kondisi=habis (stok 0) atau ?kondisi=segera (belum habis tetapi stok cukup kurang dari 7 hari); dipasang lewat ubin ringkasan.
+  // ?kondisi=habis (stok 0) atau ?kondisi=menipis (belum habis, di bawah ROP); dipasang lewat ubin ringkasan.
   const kondisiUrl = sp.get('kondisi')
-  const kondisi: '' | 'habis' | 'segera' = kondisiUrl === 'habis' || kondisiUrl === 'segera' ? kondisiUrl : ''
+  const kondisi: '' | 'habis' | 'menipis' = kondisiUrl === 'habis' || kondisiUrl === 'menipis' ? kondisiUrl : ''
 
   // Kolom cari memakai state lokal supaya ketikan tidak tertinggal; ke URL setelah jeda 300 ms.
   const [cari, setCari] = useCariTertunda(search, ubahParam)
@@ -104,7 +104,7 @@ function IsiReorderPage() {
     return [...alerts].sort(urutKeparahan).filter((it) => {
       const cocokSupplier = filterAktif === 'semua' || (it.supplier_id === null ? 'none' : String(it.supplier_id)) === filterAktif
       const cocokKata = !kata || it.nama.toLowerCase().includes(kata) || it.kode.toLowerCase().includes(kata)
-      const cocokKondisi = !kondisi || (kondisi === 'habis' ? it.stok <= 0 : habisDalamSeminggu(it))
+      const cocokKondisi = !kondisi || (kondisi === 'habis' ? it.stok <= 0 : stokMenipis(it))
       return cocokSupplier && cocokKata && cocokKondisi
     })
   }, [alerts, filterAktif, search, kondisi])
@@ -151,7 +151,7 @@ function IsiReorderPage() {
   // Ringkasan. Data gagal dimuat tampil "-", bukan 0 (0 akan terbaca "semua aman").
   const angka = (n: number) => (isError ? null : n)
   const habis = alerts.filter((it) => it.stok <= 0).length
-  const segera = alerts.filter(habisDalamSeminggu).length
+  const menipis = alerts.filter(stokMenipis).length
   const tanpaSupplier = alerts.filter((it) => it.supplier_id === null).length
   // Bila tidak ada yang perlu dipesan, daftar sudah menyatakannya; ubin ringkasan hanya menambah angka nol.
   const tampilkanRingkasan = isLoading || isError || alerts.length > 0
@@ -180,12 +180,12 @@ function IsiReorderPage() {
           <StatTile
             compact
             icon={Hourglass}
-            label="Habis dalam 7 hari"
-            value={angka(segera)}
-            sublabel="belum habis, stok tinggal sedikit"
+            label="Stok menipis"
+            value={angka(menipis)}
+            sublabel="belum habis, di bawah ROP"
             isLoading={isLoading}
-            onSelect={segera > 0 ? () => ubahParam({ kondisi: kondisi === 'segera' ? null : 'segera' }) : undefined}
-            selected={kondisi === 'segera'}
+            onSelect={menipis > 0 ? () => ubahParam({ kondisi: kondisi === 'menipis' ? null : 'menipis' }) : undefined}
+            selected={kondisi === 'menipis'}
           />
           <StatTile
             compact
