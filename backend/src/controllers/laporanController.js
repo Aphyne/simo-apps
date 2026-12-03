@@ -261,6 +261,22 @@ async function getLaporanKartuStok(req, res) {
         FROM barang_keluar bk
         LEFT JOIN users u ON u.id = bk.user_id
         WHERE bk.obat_id = $1 ${dateWhere.replace(/tanggal/g, 'bk.tanggal')}
+
+        UNION ALL
+
+        -- Stok opname (FR-SO-11): selisih plus tampil sebagai masuk, minus sebagai keluar, supaya saldo berjalan tidak melompat.
+        SELECT
+          ps.tanggal AS tanggal, ps.created_at AS created_at,
+          'Penyesuaian' AS jenis,
+          ('Opname: ' || ps.alasan) AS keterangan,
+          GREATEST(ps.selisih, 0) AS masuk,
+          GREATEST(-ps.selisih, 0) AS keluar,
+          ps.stok_sesudah AS sisa,
+          NULL AS expired_batch,
+          u.nama AS nama_user
+        FROM penyesuaian_stok ps
+        LEFT JOIN users u ON u.id = ps.user_id
+        WHERE ps.obat_id = $1 ${dateWhere.replace(/tanggal/g, 'ps.tanggal')}
       ) gabungan
       ORDER BY tanggal ASC, created_at ASC
     `, params);

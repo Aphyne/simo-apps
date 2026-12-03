@@ -1,6 +1,7 @@
 # Spesifikasi: Stok Opname
 
-Versi 0.1 (draf untuk dibaca Boss) | 29 Nov 2026 | Penulis: Sylpha (SA) | Jalur: Besar, tahap rancangan
+Versi 0.2 (DISETUJUI Boss 3 Des 2026: K1-K7 ikut rekomendasi) | 29 Nov 2026 | Penulis: Sylpha (SA) | Jalur: Besar
+Arahan dosen pembimbing 3 Des 2026: fitur stok opname ditambahkan dan ERD disesuaikan (`docs/03-database-schema.md` Tabel 5b).
 Rujukan: arahan Boss lewat surat tugas sesi utama 29 Nov 2026 (belum ada PRD tertulis). Kode dan data dibaca, tidak diubah.
 
 ## 1. Ringkasan
@@ -198,7 +199,7 @@ Keterlacakan: FR-SO-01 -> AC-01, 02 | 02 -> 03 | 03 -> 04 | 04 -> 05 | 05 -> 06,
 ## 11. Di luar scope
 Penjadwalan opname, approval berlapis, opname per batch/tanggal kedaluwarsa, sesi opname bertahap/draf tersimpan, input stok fisik per dus, nilai rupiah selisih, ekspor/PDF berita acara opname, pembatalan penyesuaian.
 
-## 12. PERLU KEPUTUSAN BOSS
+## 12. KEPUTUSAN BOSS (3 Des 2026: semua ikut rekomendasi)
 | No | Pertanyaan | Rekomendasi Sylpha | Alasan |
 |---|---|---|---|
 | K1 | Siapa boleh opname? | **Admin saja** (staf dan superadmin ditolak). Alternatif: staf boleh juga. | Opname mengubah stok tanpa transaksi pendukung dan bisa menutupi selisih. "Staf boleh isi tapi tak bisa simpan" tidak ada gunanya di sistem ini. Staf yang menghitung di rak cukup menyerahkan angka ke admin. |
@@ -208,4 +209,4 @@ Penjadwalan opname, approval berlapis, opname per batch/tanggal kedaluwarsa, ses
 | K5 | Tanggal opname | **Otomatis hari ini (WIB), tidak bisa diubah.** | Tanggal mundur membuat urutan kartu stok tidak cocok dengan saldo. |
 | K6 | Aturan alasan | **Rusak/Hilang hanya untuk selisih minus; "Lainnya" wajib catatan.** | Menjaga data riwayat masuk akal. Tambahan kecil dari saya, belum ada di arahan; boleh dicabut. |
 | K7 | Boleh dibatalkan/dihapus? | **Tidak.** Koreksi lewat opname baru. | Riwayat jadi bukti audit dan snapshot stok tetap benar. Berbeda dengan Stok masuk/keluar karena opname bukan transaksi yang bisa "salah ketik" tanpa jejak. |
-Tidak ada pertanyaan terbuka yang menghalangi; K1 dan K3 paling berpengaruh pada pekerjaan Kiri.
+Semua keputusan di atas sudah disetujui Boss (3 Des 2026). Implementasi: branch `feat/stok-opname`.

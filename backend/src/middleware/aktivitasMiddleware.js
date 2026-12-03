@@ -11,6 +11,7 @@ const MODUL = {
   users: 'pengguna',
   pengaturan: 'pengaturan',
   simulasi: 'simulasi',
+  'stok-opname': 'stok opname',
 };
 
 function labelAksi(method, path) {
@@ -21,6 +22,8 @@ function labelAksi(method, path) {
   const sub = bagian[1];
   const aksi = bagian[2] || (sub && !/^\d+$/.test(sub) ? sub : null);
 
+  // Opname menyimpan banyak penyesuaian sekaligus; "Menambah stok opname" menyesatkan (spesifikasi FR-SO-12).
+  if (bagian[0] === 'stok-opname' && method === 'POST') return 'Menyimpan stok opname';
   if (aksi === 'reset-password') return `Mereset password ${modul}`;
   if (aksi === 'toggle-aktif') return `Mengubah status aktif ${modul}`;
   if (aksi === 'hitung-ulang') return `Menghitung ulang EOQ/ROP ${modul}`;

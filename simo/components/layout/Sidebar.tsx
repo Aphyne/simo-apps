@@ -11,6 +11,7 @@ import {
   Pill,
   PackagePlus,
   PackageMinus,
+  ClipboardCheck,
   FileText,
   Truck,
   Users,
@@ -36,6 +37,8 @@ const navItems: NavItem[] = [
   { label: 'Data Obat', href: '/obat', icon: Pill },
   { label: 'Stok Masuk', href: '/barang-masuk', icon: PackagePlus },
   { label: 'Stok Keluar', href: '/barang-keluar', icon: PackageMinus },
+  // Stok opname hanya admin (spesifikasi K1); superadmin juga tidak, sama dengan menu adminOnly lain.
+  { label: 'Stok Opname', href: '/stok-opname', icon: ClipboardCheck, adminOnly: true },
   { label: 'Reorder', href: '/reorder', icon: ShoppingCart, adminOnly: true },
   // Dinonaktifkan atas keputusan Boss (19 Nov 2026); alamatnya dialihkan ke Dashboard, lihat app/(dashboard)/monitoring/page.tsx
   // (saat diaktifkan kembali, impor ikon Gauge dari lucide-react)

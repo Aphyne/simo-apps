@@ -17,6 +17,7 @@ const laporanRoutes = require('./routes/laporan');
 const simulasiRoutes = require('./routes/simulasi');
 const userRoutes = require('./routes/users');
 const pengaturanRoutes = require('./routes/pengaturan');
+const stokOpnameRoutes = require('./routes/stokOpname');
 const aktivitasRoutes = require('./routes/aktivitas');
 const aktivitasMiddleware = require('./middleware/aktivitasMiddleware');
 const { validasiQuery } = require('./middleware/validasiInput');
@@ -76,6 +77,7 @@ app.use('/api/laporan', laporanRoutes);
 app.use('/api/simulasi', simulasiRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/pengaturan', pengaturanRoutes);
+app.use('/api/stok-opname', stokOpnameRoutes);
 
 // 404
 app.use((req, res) => {

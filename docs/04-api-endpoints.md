@@ -330,6 +330,20 @@ Bidang tambahan sejak migrasi 024 (18 Nov 2026):
 
 ---
 
+## STOK OPNAME (admin saja, 3 Des 2026)
+
+Semua `verifyToken` + `requireRole('admin')`: staf dan superadmin 403. Tidak ada `PUT`/`DELETE`. Spesifikasi: `docs/spec/stok-opname.md`.
+
+| Method + path | Fungsi |
+|---|---|
+| `GET /api/stok-opname/obat?q=&kategori=` | Semua obat (`id, kode, nama, kategori, satuan, stok`), tanpa bidang uang, urut nama |
+| `POST /api/stok-opname` | Simpan opname. Body `{ items: [{ obat_id, stok_sistem, stok_fisik, alasan, catatan? }] }`, maks 200 baris, hanya baris berselisih. Satu transaksi; obat dikunci `FOR UPDATE` urut id. 201 `{ data, reorder_alerts, message: "N obat disesuaikan" }`. 400 validasi (selisih 0, alasan tidak valid, Rusak/Hilang pada selisih plus, Lainnya tanpa catatan, obat ganda), 404 obat tidak ada, **409** `{ message: "Stok berubah", data: { berubah: [{ obat_id, nama_obat, stok_dikirim, stok_sekarang }] } }` bila stok satu obat saja sudah berubah (tidak ada yang disimpan) |
+| `GET /api/stok-opname?q=&alasan=&dari=&sampai=&page=&limit=` | Riwayat penyesuaian, terbaru dulu, paginasi server (`meta`) |
+
+Opname tidak mengubah `barang_masuk`/`barang_keluar` dan tidak menghitung ulang demand; setelah commit hanya `updateExpiredTerdekat` dan `hitungUlangObat` (status stok). Log aktivitas: "Menyimpan stok opname".
+
+---
+
 ## SIMULASI SKENARIO
 
 ### POST `/api/simulasi/jalankan`

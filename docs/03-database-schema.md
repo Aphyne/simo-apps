@@ -14,6 +14,8 @@ users ────────────────────────�
   ▼                                                  │
 barang_masuk ──── obat ──── barang_keluar            │
                    │                                 │
+                   ├──── penyesuaian_stok ◄──────────┤  (stok opname, user_id)
+                   │                                 │
                    │ (supplier_id)                   │
                    ▼                                 │
                supplier                              │
@@ -180,6 +182,35 @@ CREATE INDEX idx_barang_keluar_keterangan ON barang_keluar(keterangan);
 
 ---
 
+## Tabel 5b: `penyesuaian_stok` (stok opname, migrasi 027, 3 Des 2026)
+
+Satu baris per obat yang **berselisih** saat stok opname (stok fisik dibanding stok sistem). Saat disimpan, `obat.stok` diset sama dengan `stok_sesudah`. `barang_masuk` dan `barang_keluar` tidak disentuh, jadi pembelian, penjualan, dan demand EOQ/ROP tetap bersih. Tidak bisa diubah atau dihapus; salah hitung dikoreksi dengan opname baru. Spesifikasi: `docs/spec/stok-opname.md`.
+
+```sql
+CREATE TABLE penyesuaian_stok (
+    id            SERIAL PRIMARY KEY,
+    tanggal       DATE NOT NULL,                -- diisi server: hari ini WIB
+    obat_id       INTEGER NOT NULL REFERENCES obat(id) ON DELETE RESTRICT,
+    stok_sebelum  INTEGER NOT NULL CHECK (stok_sebelum >= 0),   -- stok sistem saat disimpan
+    stok_sesudah  INTEGER NOT NULL CHECK (stok_sesudah >= 0),   -- stok fisik hasil hitung
+    selisih       INTEGER NOT NULL,             -- stok_sesudah - stok_sebelum, tidak boleh 0
+    alasan        VARCHAR(20) NOT NULL
+                  CHECK (alasan IN ('Rusak','Hilang','Salah catat','Lainnya')),
+    catatan       TEXT,                          -- wajib bila alasan 'Lainnya' (dijaga backend)
+    user_id       INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),  -- sama untuk satu kali simpan
+    CONSTRAINT ck_penyesuaian_selisih CHECK (selisih <> 0 AND selisih = stok_sesudah - stok_sebelum)
+);
+
+CREATE INDEX idx_penyesuaian_obat    ON penyesuaian_stok(obat_id);
+CREATE INDEX idx_penyesuaian_tanggal ON penyesuaian_stok(tanggal);
+CREATE INDEX idx_penyesuaian_created ON penyesuaian_stok(created_at);
+```
+
+> Kartu stok (`GET /api/laporan/kartu-stok`) menampilkan baris ini sebagai jenis **Penyesuaian**: selisih plus di kolom masuk, minus di kolom keluar, sisa = `stok_sesudah`.
+
+---
+
 ## Tabel 6: `simulasi_skenario`
 
 ```sql
@@ -283,9 +314,11 @@ Mapping Z-score diimplementasikan di `EoqService.php` sebagai fungsi lookup, buk
 users          1 ←── * barang_masuk
 users          1 ←── * barang_keluar
 users          1 ←── * simulasi_skenario
+users          1 ←── * penyesuaian_stok
 supplier       1 ←── * obat
 supplier       1 ←── * barang_masuk
 obat           1 ←── * barang_masuk
 obat           1 ←── * barang_keluar
 obat           1 ←── * simulasi_skenario
+obat           1 ←── * penyesuaian_stok
 ```

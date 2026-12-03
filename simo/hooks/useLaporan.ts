@@ -42,7 +42,7 @@ export interface LaporanEoqRopItem {
 }
 
 export interface LaporanKartuStokItem {
-  tanggal: string; jenis: 'Masuk' | 'Keluar'; keterangan: string
+  tanggal: string; jenis: 'Masuk' | 'Keluar' | 'Penyesuaian'; keterangan: string
   masuk: number; keluar: number; sisa: number
   expired_batch: string | null; nama_user: string | null
 }
