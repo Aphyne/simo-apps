@@ -97,6 +97,58 @@ async function getLaporanKedaluarsa(req, res) {
     if (kategori) { params.push(kategori); extraWhere += ` AND kategori = $${params.length}`; }
     if (obat_id)  { params.push(obat_id);  extraWhere += ` AND o.id = $${params.length}`; }
 
+    // status=lewat: batch yang SUDAH lewat tanggal tetapi masih tercatat berstok (perkiraan FEFO per batch, dibatasi stok
+    // obat sekarang). Aturan sama dengan daftar "sudah lewat" di Dashboard. Satu baris per batch; sisa_hari negatif.
+    if (req.query.status === 'lewat') {
+      const lewatParams = params.slice(1);
+      const lewatWhere = extraWhere.replace(/\$(\d+)/g, (_, n) => `$${Number(n) - 1}`);
+      const { rows } = await pool.query(`
+        WITH batch_masuk AS (
+          SELECT obat_id, expired_batch,
+            STRING_AGG(DISTINCT no_batch, ', ') FILTER (WHERE no_batch IS NOT NULL) AS no_batch,
+            SUM(jumlah_satuan)::int AS total_masuk
+          FROM barang_masuk
+          WHERE expired_batch IS NOT NULL
+            AND (catatan IS NULL OR catatan NOT LIKE 'Riwayat faktur%')
+          GROUP BY obat_id, expired_batch
+        ),
+        total_keluar AS (
+          SELECT obat_id, COALESCE(SUM(jumlah), 0)::int AS total_keluar
+          FROM barang_keluar
+          GROUP BY obat_id
+        ),
+        batch_calc AS (
+          SELECT
+            bm.obat_id, bm.expired_batch, bm.no_batch,
+            GREATEST(0,
+              bm.total_masuk - GREATEST(0,
+                COALESCE(tk.total_keluar, 0) -
+                COALESCE(SUM(bm.total_masuk) OVER (
+                  PARTITION BY bm.obat_id ORDER BY bm.expired_batch
+                  ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+                ), 0)
+              )
+            ) AS estimasi_sisa
+          FROM batch_masuk bm
+          LEFT JOIN total_keluar tk ON tk.obat_id = bm.obat_id
+        )
+        SELECT
+          o.id, o.kode, o.nama, o.kategori, o.satuan,
+          bc.no_batch,
+          LEAST(bc.estimasi_sisa, o.stok)::int AS stok,
+          bc.expired_batch AS expired_terdekat,
+          (bc.expired_batch - (NOW() AT TIME ZONE 'Asia/Jakarta')::date) AS sisa_hari
+        FROM batch_calc bc
+        JOIN obat o ON o.id = bc.obat_id
+        WHERE bc.expired_batch < (NOW() AT TIME ZONE 'Asia/Jakarta')::date
+          AND bc.estimasi_sisa > 0
+          AND o.stok > 0
+          ${lewatWhere}
+        ORDER BY bc.expired_batch ASC, o.nama ASC
+      `, lewatParams);
+      return res.json({ success: true, data: rows });
+    }
+
     const { rows } = await pool.query(`
       WITH batch_masuk AS (
         SELECT obat_id, expired_batch,

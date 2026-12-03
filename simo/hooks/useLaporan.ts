@@ -81,11 +81,12 @@ export function useLaporanBarangKeluar(dari?: string, sampai?: string, keteranga
   })
 }
 
-export function useLaporanKedaluarsa(hari: number = 90, kategori?: string, obatId?: string) {
+// status 'lewat' = batch yang sudah lewat tanggal tetapi masih berstok (satu baris per batch, sisa_hari negatif; hari diabaikan).
+export function useLaporanKedaluarsa(hari: number = 90, kategori?: string, obatId?: string, status?: 'lewat') {
   return useQuery({
-    queryKey: ['laporan-kedaluarsa', hari, kategori, obatId],
+    queryKey: ['laporan-kedaluarsa', hari, kategori, obatId, status ?? 'akan'],
     queryFn: async () => {
-      const res = await api.get('/laporan/kedaluarsa', { params: { hari, kategori, obat_id: obatId } })
+      const res = await api.get('/laporan/kedaluarsa', { params: { hari, kategori, obat_id: obatId, status } })
       return res.data.data as LaporanKedaluarsaItem[]
     },
   })

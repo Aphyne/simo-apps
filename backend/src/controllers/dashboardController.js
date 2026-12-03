@@ -123,12 +123,11 @@ async function getSummary(req, res) {
         ORDER BY (o.stok::float / NULLIF(CEIL(o.rop), 0)) ASC
         LIMIT 5
       `),
-      // Habis dalam 7 hari = belum habis, tetapi stok dibagi kebutuhan harian <= 7 hari, di antara obat yang perlu reorder
-      // (aturan yang sama dengan ubin "Habis dalam 7 hari" di halaman Reorder, supaya tautan ?kondisi=segera cocok).
+      // Stok menipis = perlu reorder tetapi belum habis (stok > 0 dan <= ROP). Perlu reorder = stok habis + stok menipis
+      // (arahan dosen 3 Des 2026). Aturan sama dengan ubin "Stok menipis" di halaman Reorder (?kondisi=menipis).
       pool.query(`
         SELECT COUNT(*) FROM obat
-        WHERE rop IS NOT NULL AND rop > 0 AND stok <= CEIL(rop)
-          AND stok > 0 AND demand_harian > 0 AND stok / demand_harian <= 7
+        WHERE rop IS NOT NULL AND rop > 0 AND stok <= CEIL(rop) AND stok > 0
       `),
       // Sudah lewat tanggal tetapi masih tercatat berstok: satu baris per BATCH (perkiraan FIFO, dibatasi stok obat sekarang),
       // supaya jelas batch mana yang harus ditarik dari rak. "total" = jumlah batch, bukan jumlah obat.
@@ -188,7 +187,7 @@ async function getSummary(req, res) {
           masuk_hari_ini: parseInt(transaksiHariIni.rows[0].masuk),
           keluar_hari_ini: parseInt(transaksiHariIni.rows[0].keluar),
           obat_expiring: parseInt(obatExpiring.rows[0].count),
-          obat_segera_habis: parseInt(obatSegera.rows[0].count),
+          obat_stok_menipis: parseInt(obatSegera.rows[0].count),
           kedaluwarsa_lewat: daftarLewat.rows.length ? parseInt(daftarLewat.rows[0].total) : 0,
           ...(isAdmin
             ? {

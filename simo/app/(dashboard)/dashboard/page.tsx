@@ -185,10 +185,10 @@ export default function DashboardPage() {
       />
       <StatTile
         className={kolomUbin}
-        href={isAdmin ? '/reorder?kondisi=segera' : '/obat?status=HARUS_REORDER'}
-        label="Habis dalam 7 hari"
-        value={dataGagal ? null : (cards?.obat_segera_habis ?? null)}
-        sublabel="belum habis, stok tinggal sedikit"
+        href={isAdmin ? '/reorder?kondisi=menipis' : '/obat?status=HARUS_REORDER'}
+        label="Stok menipis"
+        value={dataGagal ? null : (cards?.obat_stok_menipis ?? null)}
+        sublabel="belum habis, di bawah ROP"
         icon={Hourglass}
         isLoading={loadingSummary}
       />
