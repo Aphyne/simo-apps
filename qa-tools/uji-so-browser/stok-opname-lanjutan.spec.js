@@ -52,7 +52,7 @@ test.beforeAll(async () => {
 async function reset() {
   await db('delete from penyesuaian_stok');
   await db("delete from log_aktivitas where deskripsi='Menyimpan stok opname'");
-  await db('update obat set rop=NULL where id = any($1)', [Object.values(ID)]);
+  await db('update obat set rop=NULL, demand_harian=0 where id = any($1)', [Object.values(ID)]);
   for (const k of Object.keys(OBAT)) await db('update obat set stok=$1 where id=$2', [OBAT[k].stok, ID[k]]);
 }
 
@@ -279,11 +279,14 @@ test.describe('Butir 1 HP 390px', () => {
       await expect(page).not.toHaveURL(/q=/);
       await expect(page.locator('tbody tr')).toHaveCount(20);
       // paginasi
-      const hal2 = page.getByRole('button', { name: 'Halaman 2' }).or(page.getByRole('link', { name: 'Halaman 2' })).first();
+      // Di 390px nomor halaman disembunyikan (Pagination.tsx: `hidden sm:flex`); yang ada "Halaman X dari Y" + tombol "Halaman berikutnya".
+      await expect(page.getByText('Halaman 1 dari 2')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Halaman 2' })).toHaveCount(0);
+      const hal2 = page.getByRole('button', { name: 'Halaman berikutnya' });
       await hal2.scrollIntoViewIfNeeded();
       const kh = await kotak(hal2);
       expect(kh.r).toBeLessThanOrEqual(390); expect(kh.l).toBeGreaterThanOrEqual(0);
-      ket.push(`tombol Halaman 2 ${Math.round(kh.w)}x${Math.round(kh.h)}px (target sentuh ${kh.w >= 44 && kh.h >= 44 ? '>= 44px' : kh.w >= 32 && kh.h >= 32 ? '32-43px' : '< 32px'})`);
+      ket.push(`tombol Halaman berikutnya ${Math.round(kh.w)}x${Math.round(kh.h)}px (target sentuh ${kh.w >= 44 && kh.h >= 44 ? '>= 44px' : kh.w >= 32 && kh.h >= 32 ? '32-43px' : '< 32px'})`);
       await hal2.click();
       await expect(page).toHaveURL(/hal=2/);
       await expect(page.locator('tbody tr')).toHaveCount(5);
@@ -590,12 +593,14 @@ test.describe('Butir 3 perilaku form', () => {
   test('toast peringatan ROP muncul bila opname menurunkan stok A <= ROP', async ({ page }) => {
     await skenario({
       ac: B3, skenario: 'AC-SO-14 sisi UI: toast ROP muncul hanya untuk obat yang jatuh <= ROP; status A di Data Obat',
-      langkah: 'Set ROP A=100 lewat SQL lokal (C tanpa ROP). Opname C=18 saja -> simpan; lalu A=90 Rusak -> simpan; baca toast; klik "Lihat riwayat"; buka Data Obat A',
-      diharapkan: 'Simpan C: hanya toast sukses, tanpa toast ROP; simpan A: toast sukses + toast peringatan "1 obat kini di bawah titik pesan ulang (ROP): Opname Uji A."; "Lihat riwayat" membuka tab Riwayat; Data Obat menampilkan A berstatus Harus reorder',
+      langkah: 'Set demand_harian A=35 lewat SQL lokal (ROP dihitung backend = 105; C tanpa demand, ROP 0). Opname C=18 saja -> simpan; lalu A=90 Rusak -> simpan; baca toast; klik "Lihat riwayat"; buka Data Obat A',
+      diharapkan: 'Simpan C: hanya toast sukses, tanpa toast ROP; simpan A: toast sukses + toast peringatan "1 obat kini di bawah titik pesan ulang (ROP): Opname Uji A."; "Lihat riwayat" membuka tab Riwayat; Data Obat menampilkan A berstatus Stok menipis (HARUS_REORDER)',
       bukti: bukti_rel('L3-toast-rop.png'),
     }, async () => {
       await reset();
-      await db('update obat set rop=100 where id=$1', [ID.A]);
+      // ROP tidak boleh di-set langsung: hitungUlangObat (dipanggil setelah simpan) menghitung ulang ROP dari demand_harian,
+      // lead time dan safety stock. Maka yang di-set adalah demand_harian: ROP = 35 x 3 hari + 0 = 105 (A diopname ke 90 <= 105).
+      await db('update obat set demand_harian=35 where id=$1', [ID.A]);
       await masukAPI(page, 'admin');
       await bukaOpname(page); await tungguHitung(page);
       const ket = [];
@@ -608,7 +613,13 @@ test.describe('Butir 3 perilaku form', () => {
       await page.waitForTimeout(1200);
       expect(await toastRop.count()).toBe(0);
       ket.push('simpan C (tanpa ROP): hanya toast sukses, tanpa toast ROP');
-      // A turun ke 90 (<= ROP 100)
+      // Aksi "Lihat riwayat" diuji di sini, saat toast sukses masih sendirian. Pada simpan A toast peringatan ROP tampil
+      // bersamaan dan (Sonner, tumpukan terlipat) menutupi aksi di toast sukses sampai toast diperluas dengan hover.
+      await page.getByRole('button', { name: 'Lihat riwayat' }).first().click();
+      await expect(page).toHaveURL(/tampil=riwayat/);
+      ket.push('aksi "Lihat riwayat" pada toast sukses membuka tab Riwayat');
+      await bukaOpname(page); await tungguHitung(page);
+      // A turun ke 90 (<= ROP 105)
       await isi(page, 'A', 90, 'Rusak');
       await btnSimpan(page).click();
       await page.getByRole('alertdialog').getByRole('button', { name: 'Simpan 1 penyesuaian' }).click();
@@ -616,20 +627,14 @@ test.describe('Butir 3 perilaku form', () => {
       const teks = (await toastRop.first().innerText()).replace(/\s+/g, ' ');
       expect(teks).toContain('1 obat kini di bawah titik pesan ulang (ROP): Opname Uji A');
       await page.screenshot({ path: bukti('L3-toast-rop.png') });
-      ket.push(`simpan A=90 (ROP 100): toast peringatan "${teks}"`);
-      // aksi Lihat riwayat pada toast sukses
-      const aksi = page.getByRole('button', { name: 'Lihat riwayat' });
-      if (await aksi.count()) {
-        await aksi.first().click();
-        await expect(page).toHaveURL(/tampil=riwayat/);
-        ket.push('aksi "Lihat riwayat" pada toast sukses membuka tab Riwayat');
-      } else ket.push('aksi "Lihat riwayat" sudah hilang saat dicari (toast tertutup)');
+      ket.push(`simpan A=90 (ROP 105): toast peringatan "${teks}"`);
       // Data Obat
       await page.goto('/obat?q=' + encodeURIComponent('Opname Uji A'));
       const rowA = page.locator('tbody tr').filter({ hasText: 'Opname Uji A' }).first();
       await expect(rowA).toBeVisible();
       const teksA = (await rowA.innerText()).replace(/\s+/g, ' ');
-      expect(teksA).toMatch(/Harus reorder/i);
+      // Label badge status HARUS_REORDER kini "Stok menipis" (StatusBadge.tsx, revisi 3 Des); "Harus reorder" hanya nama opsi filter.
+      expect(teksA).toMatch(/Stok menipis/i);
       ket.push(`Data Obat A: "${teksA.slice(-60)}"`);
       return ket.join('; ');
     });
