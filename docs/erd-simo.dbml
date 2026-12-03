@@ -1,0 +1,145 @@
+// Skema database SIMO — Sistem Informasi Manajemen Persediaan Obat
+// Apotek Rezky Medika — diturunkan dari database-migrations/001–027
+// (simulasi_skenario dari 006 sudah dihapus di 018, tidak digambar)
+//
+// CATATAN (3 Des 2026): log_aktivitas, users.last_seen_at, dan role superadmin
+// hanya untuk pemantauan penelitian. Menunggu keputusan dospem apakah tetap
+// digambar di ERD skripsi. Tabelnya tetap ada di database (dipakai /pemantauan).
+
+Table obat [headercolor: #2F5F8A] {
+  id                  integer   [pk, increment]
+  kode                varchar   [unique, not null]
+  nama                varchar   [not null]
+  kategori            varchar   [not null]
+  satuan              varchar   [not null]
+  satuan_per_dus      integer   [not null, default: 1]
+  harga_beli          decimal   [not null, default: 0]
+  harga_jual          decimal   [not null, default: 0]
+  stok                integer   [not null, default: 0, note: 'satuan terkecil']
+  biaya_pesan         decimal   [not null, default: 0]
+  biaya_simpan        decimal   [not null, default: 0]
+  lead_time           integer   [not null, default: 1]
+  service_level       decimal   [not null, default: 95.00]
+  eoq                 decimal   [note: 'hasil kalkulasi, di-cache']
+  safety_stock        decimal
+  rop                 decimal
+  total_biaya         decimal
+  demand_harian       decimal   [default: 0]
+  std_dev_demand      decimal   [default: 0]
+  demand_tahunan      decimal   [default: 0]
+  expired_terdekat    date
+  supplier_id         integer
+  nama_supplier       varchar
+  created_at          timestamp
+  updated_at          timestamp
+}
+
+Table barang_masuk [headercolor: #2F5F8A] {
+  id              integer   [pk, increment]
+  tanggal         date      [not null]
+  obat_id         integer   [not null]
+  jumlah_dus      decimal   [not null]
+  jumlah_satuan   integer   [not null]
+  supplier_id     integer
+  no_faktur       varchar
+  no_batch        varchar
+  expired_batch   date
+  harga_beli      decimal   [note: 'snapshot per satuan, sudah termasuk diskon dan PPN']
+  harga_jual      decimal   [note: 'snapshot harga per transaksi']
+  ppn_pct         decimal   [default: 0]
+  diskon_pct      decimal   [default: 0, note: 'diskon per baris, dipotong sebelum PPN']
+  jatuh_tempo     date      [note: 'jatuh tempo bayar faktur ke PBF, sama untuk satu faktur']
+  catatan         text
+  user_id         integer
+  stok_sebelum    integer   [not null, default: 0]
+  stok_sesudah    integer   [not null, default: 0]
+  created_at      timestamp
+}
+
+Table barang_keluar [headercolor: #2F5F8A] {
+  id              integer   [pk, increment]
+  tanggal         date      [not null]
+  obat_id         integer   [not null]
+  jumlah          integer   [not null]
+  keterangan      varchar   [not null, note: 'Penjualan/Retur/Rusak/Kedaluarsa/Lainnya']
+  harga_jual      decimal   [note: 'snapshot harga saat transaksi']
+  catatan         text
+  user_id         integer
+  stok_sebelum    integer   [not null, default: 0]
+  stok_sesudah    integer   [not null, default: 0]
+  created_at      timestamp
+}
+
+Table penyesuaian_stok [headercolor: #2F5F8A] {
+  id              integer   [pk, increment]
+  tanggal         date      [not null]
+  obat_id         integer   [not null]
+  stok_sebelum    integer   [not null, note: '>= 0']
+  stok_sesudah    integer   [not null, note: '>= 0, hasil hitung fisik']
+  selisih         integer   [not null, note: 'stok_sesudah - stok_sebelum, tidak boleh 0']
+  alasan          varchar   [not null, note: 'Rusak/Hilang/Salah catat/Lainnya']
+  catatan         text      [note: 'wajib bila alasan Lainnya (dijaga backend)']
+  user_id         integer
+  created_at      timestamp [not null]
+}
+
+Table supplier [headercolor: #2F5F8A] {
+  id              integer   [pk, increment]
+  nama            varchar   [not null]
+  alamat          text
+  telepon         varchar
+  whatsapp        varchar
+  jenis_obat      text
+  lead_time_avg   integer   [not null, default: 1]
+  biaya_pesan     numeric   [not null, default: 0]
+  created_at      timestamp
+  updated_at      timestamp
+}
+
+Table users [headercolor: #2F5F8A] {
+  id              integer   [pk, increment]
+  username        varchar   [unique, not null]
+  password        varchar   [not null, note: 'hash bcrypt']
+  nama            varchar   [not null]
+  email           varchar   [unique, note: 'untuk login Google']
+  role            varchar   [not null, note: 'admin, staf, atau superadmin']
+  is_active       boolean   [not null, default: true]
+  last_seen_at    timestamp [note: 'terakhir aktif (heartbeat)']
+  created_at      timestamp
+  updated_at      timestamp
+}
+
+Table log_aktivitas [headercolor: #2F5F8A] {
+  id              bigint    [pk, increment]
+  user_id         integer
+  username        varchar   [note: 'disalin, tetap terbaca bila user dihapus']
+  nama            varchar
+  role            varchar
+  jenis           varchar   [not null, note: 'login/login_gagal/logout/halaman/aksi']
+  deskripsi       text
+  path            varchar
+  metode          varchar
+  status_http     smallint
+  ip              varchar
+  user_agent      text
+  created_at      timestamp
+}
+
+Table pengaturan [headercolor: #2F5F8A] {
+  id          integer   [pk, increment]
+  key         varchar   [unique, not null, note: 'nama_apotek, alamat_apotek, tanggal_cutoff, dst']
+  value       text      [not null]
+  deskripsi   text
+  updated_at  timestamp
+}
+
+// ── Relasi ─────────────────────────────────────────────
+Ref: obat.supplier_id > supplier.id [delete: set null]
+Ref: barang_masuk.obat_id > obat.id [delete: restrict]
+Ref: barang_masuk.supplier_id > supplier.id [delete: set null]
+Ref: barang_masuk.user_id > users.id [delete: set null]
+Ref: barang_keluar.obat_id > obat.id [delete: restrict]
+Ref: barang_keluar.user_id > users.id [delete: set null]
+Ref: penyesuaian_stok.obat_id > obat.id [delete: restrict]
+Ref: penyesuaian_stok.user_id > users.id [delete: set null]
+Ref: log_aktivitas.user_id > users.id [delete: set null]
