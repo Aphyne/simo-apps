@@ -170,7 +170,6 @@ export default function ObatTable() {
   const meta = data?.meta
 
   const allObat: Obat[] = dataAll?.data ?? []
-  const totalObat = dataAll?.meta?.total ?? 0
   const perluReorder = allObat.filter((o) => o.status === 'HARUS_REORDER').length
   // Yang sudah lewat tanggal tidak termasuk hitungan "akan expired", tetapi ditulis terpisah di keterangan ubin.
   const sudahExpired = allObat.filter((o) => {
@@ -282,6 +281,14 @@ export default function ObatTable() {
         count={meta?.total}
         className="col-span-12"
         bodyClassName="px-0 pb-0"
+        action={isAdmin && adaFilter ? (
+          <Button size="lg" className="h-10 rounded-xl px-4" asChild>
+            <Link href={denganAsal('/obat/tambah', alamatDaftar)}>
+              <Plus data-icon="inline-start" />
+              Tambah obat
+            </Link>
+          </Button>
+        ) : undefined}
       >
         {/* Satu baris: cari, kategori (dengan jumlah), status, lalu aksi utama di kanan */}
         <FilterBar className="grid grid-cols-2 px-5 pb-4 sm:flex sm:flex-wrap">
@@ -346,7 +353,8 @@ export default function ObatTable() {
               Atur ulang
             </Button>
           )}
-          {isAdmin && (
+          {/* Tanpa filter: Tambah obat di ujung bilah. Saat filter aktif (Atur ulang muncul) pindah ke kepala panel agar tidak turun sendirian. */}
+          {isAdmin && !adaFilter && (
             <Button size="lg" className="col-span-2 h-10 rounded-xl px-4 sm:col-span-1 sm:ml-auto" asChild>
               <Link href={denganAsal('/obat/tambah', alamatDaftar)}>
                 <Plus data-icon="inline-start" />
