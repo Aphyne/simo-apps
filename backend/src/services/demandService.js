@@ -41,8 +41,23 @@ async function ambilJendela(db = pool) {
 
 // Hitung demand harian dan std deviasi dari penjualan di dalam jendela. Hari tanpa penjualan dihitung 0.
 // null = belum bisa dihitung (n < 2 atau tidak ada penjualan di jendela).
+// Cut-off khusus obat (kolom obat.tanggal_cutoff, migrasi 028) menggantikan cut-off umum untuk obat itu saja.
+// Kolom kosong / belum ada → jendela umum dipakai apa adanya.
+async function jendelaObat(obat_id, jendelaUmum) {
+  const { rows } = await pool.query(
+    `SELECT to_char(GREATEST(o.tanggal_cutoff, ${HARI_INI_WIB} - ${HARI_MAKS - 1}), 'YYYY-MM-DD') AS awal,
+            to_char(o.tanggal_cutoff, 'YYYY-MM-DD') AS cutoff,
+            (${HARI_INI_WIB} - GREATEST(o.tanggal_cutoff, ${HARI_INI_WIB} - ${HARI_MAKS - 1}) + 1)::int AS n
+     FROM obat o WHERE o.id = $1 AND o.tanggal_cutoff IS NOT NULL AND o.tanggal_cutoff <= ${HARI_INI_WIB}`,
+    [obat_id]
+  ).catch((err) => (err.code === '42703' ? { rows: [] } : Promise.reject(err))); // 42703 = kolom belum ada
+  if (!rows.length) return jendelaUmum;
+  const r = rows[0];
+  return { ...jendelaUmum, cutoff: r.cutoff, awal: r.awal, n: r.n, cukup: r.n >= HARI_MINIMAL_CUKUP };
+}
+
 async function hitungDemandDariRiwayat(obat_id, jendela) {
-  const j = jendela || (await ambilJendela());
+  const j = await jendelaObat(obat_id, jendela || (await ambilJendela()));
   if (j.n < 2) return null; // σ butuh pembagi n − 1
 
   const { rows } = await pool.query(
