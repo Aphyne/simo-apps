@@ -25,11 +25,13 @@ const BAGIAN: { status: StatusStok; label: string; titik: string }[] = [
   { status: 'HARUS_REORDER', label: 'Harus reorder', titik: 'bg-danger-500' },
   { status: 'MENDEKATI_ROP', label: 'Mendekati ROP', titik: 'bg-warning-500' },
   { status: 'AMAN', label: 'Aman', titik: 'bg-primary' },
+  // Belum ada ROP (belum ada penjualan sejak cut-off): abu netral, bukan dihitung aman.
+  { status: 'BELUM_DIHITUNG', label: 'Belum dihitung', titik: 'bg-muted-foreground/40' },
 ]
 
 export default function StatusStokBar({ allObat, isLoading, isError, statusAktif = '', onPilihStatus, className }: Props) {
   const { jumlah, total } = useMemo(() => {
-    const jumlah: Record<StatusStok, number> = { AMAN: 0, MENDEKATI_ROP: 0, HARUS_REORDER: 0 }
+    const jumlah: Record<StatusStok, number> = { AMAN: 0, MENDEKATI_ROP: 0, HARUS_REORDER: 0, BELUM_DIHITUNG: 0 }
     allObat.forEach((o) => {
       if (o.status in jumlah) jumlah[o.status] += 1
     })
@@ -63,13 +65,13 @@ export default function StatusStokBar({ allObat, isLoading, isError, statusAktif
             <span className="text-muted-foreground"> dari {total} obat aman, {persen(jumlah.AMAN)}%</span>
           </p>
 
-          {/* Batang bertumpuk: aman (biru), mendekati (oranye), harus reorder (merah), dipisah celah 2px */}
+          {/* Batang bertumpuk: aman (biru), mendekati (oranye), harus reorder (merah), belum dihitung (abu), dipisah celah 2px */}
           <div
             className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full"
             role="img"
-            aria-label={`Komposisi stok: ${jumlah.AMAN} aman, ${jumlah.MENDEKATI_ROP} mendekati ROP, ${jumlah.HARUS_REORDER} harus reorder dari ${total} obat`}
+            aria-label={`Komposisi stok: ${jumlah.AMAN} aman, ${jumlah.MENDEKATI_ROP} mendekati ROP, ${jumlah.HARUS_REORDER} harus reorder, ${jumlah.BELUM_DIHITUNG} belum dihitung dari ${total} obat`}
           >
-            {[BAGIAN[2], BAGIAN[1], BAGIAN[0]].map((b) =>
+            {[BAGIAN[2], BAGIAN[1], BAGIAN[0], BAGIAN[3]].map((b) =>
               jumlah[b.status] > 0 ? (
                 <span
                   key={b.status}

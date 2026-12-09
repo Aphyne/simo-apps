@@ -148,7 +148,7 @@ Perbandingan biaya sebelum vs sesudah EOQ (dari analisis komparatif).
 **Query params:**
 - `search` — cari nama/kode obat
 - `kategori` — filter kategori
-- `status` — `AMAN` | `MENDEKATI_ROP` | `HARUS_REORDER`
+- `status` — `AMAN` | `MENDEKATI_ROP` | `HARUS_REORDER` | `BELUM_DIHITUNG` (ROP belum ada)
 - `expired` — `akan` (expired 0 sampai 90 hari ke depan, sama dengan angka "akan expired" di dashboard) | `lewat` (tanggal `expired_terdekat` sudah lewat; `expired_terdekat` adalah batch FIFO yang masih punya sisa stok). Nilai lain diabaikan.
 - `sort` — `nama` (bawaan) | `stok` | `estimasi` (hari habis, dihitung di SQL dengan rumus yang sama dengan `utils/estimasi.js`) | `expired`. Nilai lain diabaikan (urutan bawaan nama A-Z). Nilai kosong (NULL) selalu di akhir.
 - `arah` — `asc` (bawaan) | `desc`

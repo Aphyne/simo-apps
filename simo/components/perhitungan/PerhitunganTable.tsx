@@ -129,6 +129,7 @@ export default function PerhitunganTable() {
           <option value="AMAN">Aman</option>
           <option value="MENDEKATI_ROP">Mendekati ROP</option>
           <option value="HARUS_REORDER">Harus Reorder</option>
+          <option value="BELUM_DIHITUNG">Belum Dihitung</option>
         </select>
 
         <button

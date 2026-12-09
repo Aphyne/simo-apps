@@ -10,10 +10,12 @@ interface Props {
 // Status stok memakai pola badge DESIGN.md 4.3. Warna selalu disertai teks.
 // HARUS_REORDER mencakup stok habis dan stok menipis (arahan dosen 3 Des 2026): lencananya "Habis" bila stok 0,
 // selain itu "Stok menipis" (bukan "Harus reorder", karena yang habis pun harus di-reorder).
-const config: Record<StatusStok, { label: string; variant: 'outline' | 'destructive'; className?: string }> = {
+const config: Record<StatusStok, { label: string; variant: 'outline' | 'destructive' | 'secondary'; className?: string }> = {
   AMAN: { label: 'Aman', variant: 'outline' },
   MENDEKATI_ROP: { label: 'Mendekati ROP', variant: 'outline', className: 'border-transparent bg-warning-50 text-warning-700' },
   HARUS_REORDER: { label: 'Stok menipis', variant: 'destructive', className: 'text-danger-700' },
+  // Belum ada ROP: netral (DESIGN.md 4.3, keterangan netral = secondary), bukan Aman. Stok 0 tetap tampil Habis.
+  BELUM_DIHITUNG: { label: 'Belum dihitung', variant: 'secondary' },
 }
 
 export default function StatusBadge({ status, stok }: Props) {

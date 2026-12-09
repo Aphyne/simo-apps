@@ -83,7 +83,7 @@ const KOLOM = {
 // Urutan dilakukan backend (daftar putih): nama, stok, estimasi (hari habis), expired.
 type Urutan = 'nama' | 'stok' | 'estimasi' | 'expired'
 const URUTAN_VALID: Urutan[] = ['nama', 'stok', 'estimasi', 'expired']
-const STATUS_VALID = ['AMAN', 'MENDEKATI_ROP', 'HARUS_REORDER']
+const STATUS_VALID = ['AMAN', 'MENDEKATI_ROP', 'HARUS_REORDER', 'BELUM_DIHITUNG']
 const EXPIRED_VALID = ['akan', 'lewat']
 const PERHITUNGAN_VALID = ['ada', 'belum']
 
@@ -178,6 +178,8 @@ export default function ObatTable() {
     return new Date(o.expired_terdekat).getTime() < sekarang
   }).length
   const stokHabis = allObat.filter((o) => o.stok <= 0).length
+  // Penyebut ubin reorder: hanya obat yang ROP-nya sudah ada (status selain BELUM_DIHITUNG).
+  const sudahPunyaRop = allObat.filter((o) => o.status !== 'BELUM_DIHITUNG').length
   const sudahDihitung = allObat.filter((o) => o.eoq !== null && Number(o.eoq) > 0).length
   const akanExpired = allObat.filter((o) => {
     if (!o.expired_terdekat) return false
@@ -248,8 +250,8 @@ export default function ObatTable() {
           compact
           judul={isAdmin ? 'Perlu reorder' : 'Perlu dilaporkan ke admin'}
           value={angka(perluReorder)}
-          total={gagalAll ? null : totalObat}
-          keterangan={`dari ${totalObat} obat${stokHabis > 0 ? `, ${stokHabis} stok sudah habis` : ''}`}
+          total={gagalAll ? null : sudahPunyaRop}
+          keterangan={`dari ${sudahPunyaRop} obat yang sudah dihitung${stokHabis > 0 ? `, ${stokHabis} stok habis` : ''}`}
           isLoading={ringkasanLoading}
           action={
             <button
@@ -309,6 +311,7 @@ export default function ObatTable() {
               { value: 'AMAN', label: 'Aman' },
               { value: 'MENDEKATI_ROP', label: 'Mendekati ROP' },
               { value: 'HARUS_REORDER', label: 'Harus reorder' },
+              { value: 'BELUM_DIHITUNG', label: 'Belum dihitung' },
             ]}
             value={status}
             onChange={(v) => ubahParam({ status: v || null })}

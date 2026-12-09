@@ -17,7 +17,7 @@ const LT_SQL = `GREATEST(1, COALESCE((SELECT s_lt.lead_time_avg FROM supplier s_
 const BATAS_KUNING_SQL = `(CEIL(o.rop) + CEIL(ROUND((COALESCE(o.demand_harian, 0) * ${LT_SQL})::numeric, 2)))`;
 const STATUS_SQL = `(
   CASE
-    WHEN o.rop IS NULL OR o.rop <= 0 THEN 'AMAN'
+    WHEN o.rop IS NULL OR o.rop <= 0 THEN 'BELUM_DIHITUNG'
     WHEN o.stok <= CEIL(o.rop) THEN 'HARUS_REORDER'
     WHEN o.stok <= ${BATAS_KUNING_SQL} THEN 'MENDEKATI_ROP'
     ELSE 'AMAN'
@@ -40,12 +40,11 @@ function batasKuning(ropNum, demand_harian, lead_time) {
 }
 
 function hitungStatus(stok, rop, demand_harian, lead_time) {
-  // ROP <= 0 berarti belum bisa dihitung (demand_tahunan belum ada histori
-  // penjualan), bukan ambang reorder di titik 0 unit — perlakukan sama seperti
-  // ROP null, jangan tandai HARUS_REORDER/MENDEKATI_ROP untuk semua obat berstok rendah.
-  if (rop === null || rop === undefined) return 'AMAN';
+  // ROP null/<= 0 berarti belum bisa dihitung (belum ada penjualan sejak cut-off). Statusnya BELUM_DIHITUNG
+  // (keputusan Boss 9 Des 2026), bukan AMAN: stok 0 tanpa ROP dulu terbaca aman dan menyesatkan.
+  if (rop === null || rop === undefined) return 'BELUM_DIHITUNG';
   const ropNum = bulatAtas(rop);
-  if (!(ropNum > 0)) return 'AMAN';
+  if (!(ropNum > 0)) return 'BELUM_DIHITUNG';
   if (stok <= ropNum) return 'HARUS_REORDER';
   if (stok <= batasKuning(ropNum, demand_harian, lead_time)) return 'MENDEKATI_ROP';
   return 'AMAN';

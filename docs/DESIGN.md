@@ -114,7 +114,7 @@ Rujukan hidup: `/design`. Kode: `simo/components/dashboard/` dan `simo/component
 
 ### 4.3 Tabel dan status
 - **Tabel**: `Table` shadcn di dalam panel. Kepala `text-xs font-medium text-muted-foreground`, huruf biasa. Baris `py-2.5`, garis tipis `border`, hover `bg-muted/50`. Kode obat `font-mono text-xs`. Kolom angka rata kanan, tabular. Di layar sempit kolom pendukung (ROP, Level) disembunyikan.
-- **Badge status** (`Badge`): Habis `bg-destructive text-white`; Kritis `variant="destructive"` + `text-danger-700`; Mendekati ROP `bg-warning-50 text-warning-700`; Aman `variant="outline"`; peran dan keterangan netral `variant="secondary"`.
+- **Badge status** (`Badge`): Habis `bg-destructive text-white`; Kritis `variant="destructive"` + `text-danger-700`; Mendekati ROP `bg-warning-50 text-warning-700`; Aman `variant="outline"`; Belum dihitung (ROP belum ada, belum ada penjualan sejak cut-off; stok 0 tetap tampil Habis) `variant="secondary"` dan abu `bg-muted-foreground/40` di batang Kondisi stok, keputusan Boss 9 Des 2026; peran dan keterangan netral `variant="secondary"`.
 - **Garis level stok**: panjang isi = stok terhadap dua kali ROP, penanda tegak = ROP (gaya bullet chart). Hanya ditampilkan bila ada obat yang stoknya masih tersisa. Angka stok dan ROP tetap tertulis (tidak mengandalkan warna).
 - **Urutan keparahan**: Habis, lalu Kritis, lalu Mendekati; dalam satu tingkat, rasio stok/ROP terkecil dahulu, lalu ROP terbesar.
 - **Daftar terbatas**: panel yang hanya memuat N teratas mengatakannya ("5 teratas") dan menautkan "Lihat semua N".

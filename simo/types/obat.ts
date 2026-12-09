@@ -1,4 +1,5 @@
-export type StatusStok = 'AMAN' | 'MENDEKATI_ROP' | 'HARUS_REORDER'
+// BELUM_DIHITUNG = ROP belum ada (belum ada penjualan sejak cut-off), keputusan Boss 9 Des 2026
+export type StatusStok = 'AMAN' | 'MENDEKATI_ROP' | 'HARUS_REORDER' | 'BELUM_DIHITUNG'
 
 export interface Obat {
   id: number
