@@ -85,6 +85,7 @@ type Urutan = 'nama' | 'stok' | 'estimasi' | 'expired'
 const URUTAN_VALID: Urutan[] = ['nama', 'stok', 'estimasi', 'expired']
 const STATUS_VALID = ['AMAN', 'MENDEKATI_ROP', 'HARUS_REORDER']
 const EXPIRED_VALID = ['akan', 'lewat']
+const PERHITUNGAN_VALID = ['ada', 'belum']
 
 // Kepala kolom yang bisa diurut: tombol dengan ikon panah dan aria-sort pada selnya.
 // Klik pertama menaik, kedua menurun, ketiga kembali ke urutan bawaan (nama A-Z).
@@ -126,7 +127,7 @@ const KOLOM_SKELETON: KolomSkeleton[] = [
 export default function ObatTable() {
   const sekarang = useNow().getTime()
   const isAdmin = useAuthStore((s) => s.user?.role === 'admin')
-  // Filter, urutan, dan halaman disimpan di URL (?q=&kategori=&status=&expired=&urut=&arah=&hal=)
+  // Filter, urutan, dan halaman disimpan di URL (?q=&kategori=&status=&expired=&perhitungan=&urut=&arah=&hal=)
   // supaya tidak hilang saat kembali dari halaman detail dan bisa dibagikan sebagai tautan.
   const { sp, pathname, ubahParam } = useFilterUrl()
   const search = sp.get('q') ?? ''
@@ -135,6 +136,8 @@ export default function ObatTable() {
   const status = STATUS_VALID.includes(statusUrl) ? statusUrl : ''
   const expiredUrl = sp.get('expired') ?? ''
   const expired = EXPIRED_VALID.includes(expiredUrl) ? expiredUrl : ''
+  const perhitunganUrl = sp.get('perhitungan') ?? ''
+  const perhitungan = PERHITUNGAN_VALID.includes(perhitunganUrl) ? perhitunganUrl : ''
   const urutUrl = sp.get('urut') ?? ''
   const urutan = URUTAN_VALID.includes(urutUrl as Urutan) ? urutUrl : ''
   const arah: 'asc' | 'desc' = sp.get('arah') === 'desc' ? 'desc' : 'asc'
@@ -156,6 +159,7 @@ export default function ObatTable() {
     kategori,
     status,
     expired,
+    perhitungan: perhitungan || undefined,
     sort: urutan || undefined,
     arah: urutan ? arah : undefined,
   })
@@ -174,6 +178,7 @@ export default function ObatTable() {
     return new Date(o.expired_terdekat).getTime() < sekarang
   }).length
   const stokHabis = allObat.filter((o) => o.stok <= 0).length
+  const sudahDihitung = allObat.filter((o) => o.eoq !== null && Number(o.eoq) > 0).length
   const akanExpired = allObat.filter((o) => {
     if (!o.expired_terdekat) return false
     const selisih = Math.floor((new Date(o.expired_terdekat).getTime() - sekarang) / (1000 * 60 * 60 * 24))
@@ -198,10 +203,10 @@ export default function ObatTable() {
   // Batal, dan Simpan di sana membawa pengguna tepat ke sini.
   const alamatDaftar = sp.toString() ? `${pathname}?${sp.toString()}` : pathname
 
-  const adaFilter = Boolean(search || kategori || status || expired)
+  const adaFilter = Boolean(search || kategori || status || expired || perhitungan)
   function aturUlangFilter() {
     setCari('')
-    ubahParam({ q: null, kategori: null, status: null, expired: null })
+    ubahParam({ q: null, kategori: null, status: null, expired: null, perhitungan: null })
   }
   function cobaLagi() {
     refetch()
@@ -320,6 +325,18 @@ export default function ObatTable() {
             value={expired}
             onChange={(v) => ubahParam({ expired: v || null })}
             noun="expired"
+          />
+          <PilihanCombobox
+            aria-label="Filter perhitungan EOQ dan ROP"
+            className="sm:w-48"
+            options={[
+              { value: '', label: 'Semua perhitungan' },
+              { value: 'ada', label: `Sudah dihitung${allObat.length > 0 ? ` (${sudahDihitung})` : ''}` },
+              { value: 'belum', label: `Belum ada data${allObat.length > 0 ? ` (${allObat.length - sudahDihitung})` : ''}` },
+            ]}
+            value={perhitungan}
+            onChange={(v) => ubahParam({ perhitungan: v || null })}
+            noun="perhitungan"
           />
           {adaFilter && (
             <Button type="button" variant="ghost" className="col-span-2 h-10 rounded-xl px-3 text-primary sm:col-span-1" onClick={aturUlangFilter}>

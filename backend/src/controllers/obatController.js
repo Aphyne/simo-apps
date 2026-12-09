@@ -91,6 +91,9 @@ async function getAll(req, res) {
     if (syaratExpired) {
       conditions.push(syaratExpired);
     }
+    // Filter perhitungan (daftar putih): ada = EOQ sudah terhitung (punya riwayat penjualan), belum = belum.
+    if (req.query.perhitungan === 'ada') conditions.push('o.eoq IS NOT NULL AND o.eoq > 0');
+    else if (req.query.perhitungan === 'belum') conditions.push('(o.eoq IS NULL OR o.eoq <= 0)');
 
     const where = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
 

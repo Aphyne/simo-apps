@@ -16,6 +16,8 @@ interface ObatListParams {
   sort?: string
   arah?: string
   expired?: string
+  // ada = EOQ sudah terhitung, belum = belum ada data perhitungan
+  perhitungan?: string
 }
 
 export function useObatList(params: ObatListParams = {}) {
