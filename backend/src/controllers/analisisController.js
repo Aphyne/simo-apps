@@ -57,9 +57,12 @@ async function getPerbandingan(req, res) {
       const persen_hemat = tc_tradisional > 0 ? (penghematan / tc_tradisional) * 100 : 0;
 
       // EOQ yang tersimpan di data obat (dipakai halaman lain) harus sama dengan hitungan sekarang; bila beda,
-      // obat itu perlu "hitung ulang" sebelum angka dipakai.
+      // obat itu perlu "hitung ulang" sebelum angka dipakai. EOQ tersimpan dibulatkan ke atas (eoqService.bulatAtas,
+      // keputusan Boss 25 Nov 2026), jadi pembandingnya Q_eoq yang dibulatkan dengan cara yang sama; tanpa itu
+      // hampir semua obat terbaca "beda" padahal sudah dihitung ulang.
       const eoqTersimpan = o.eoq === null ? null : parseFloat(o.eoq);
-      if (eoqTersimpan === null || Math.abs(eoqTersimpan - Q_eoq) / Q_eoq > 0.01) eoqTersimpanBeda++;
+      const eoqSekarangBulat = Math.ceil(parseFloat(Q_eoq.toFixed(2)));
+      if (eoqTersimpan === null || eoqTersimpan !== eoqSekarangBulat) eoqTersimpanBeda++;
 
       detail.push({
         id: o.id,
