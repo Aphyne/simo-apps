@@ -181,3 +181,12 @@ Memakai `C:\Program Files\Google\Chrome\Application\chrome.exe` lewat puppeteer-
 | 2 (spesifikasi/AC) | lewat (jalur Sedang, AC di dokumen ini) | docs/pm/PLAN.md, 2026-11-10 |
 | 3 (build+lint Kiri) | belum | |
 | 4 (Tessa) | belum | |
+
+## Catatan 9 Des 2026: eksperimen data Oktober dan status "Belum dihitung"
+| Perubahan | Commit | Keterangan |
+|-----------|--------|------------|
+| Cut-off per obat (kolom `obat.tanggal_cutoff`, migrasi 028, sudah di production) | 74d743e | 30 obat eksperimen memakai cut-off 5 Okt 2026 dengan data asli apotek (36 faktur Agu–Okt, 274 penjualan Okt, 6 stok awal dari kekurangan faktur). Obat lain tetap cut-off umum 1 Des 2026. Baris data bertanda `[EKSPERIMEN-OKT]`; snapshot sebelum: branch Neon `backup-sebelum-eksperimen-9des`. |
+| Saringan "Sudah dihitung / Belum ada data" di Data Obat | 2dae91a | Parameter API `perhitungan=ada|belum`. |
+| Status stok keempat "Belum dihitung" | 519b017 | Obat tanpa ROP tidak lagi terbaca "Aman"; stok 0 tetap "Habis". |
+
+**Arahan dospem (9 Des 2026):** contoh eksperimen cut-off 5 Okt **tidak ditulis sebagai bagian utama naskah**. Cukup diberi catatan alasan keberadaannya: keterbatasan pengujian, karena data sejak cut-off 1 Des baru sekitar 2 minggu sehingga belum cukup untuk menunjukkan perhitungan EOQ/ROP yang lengkap.
