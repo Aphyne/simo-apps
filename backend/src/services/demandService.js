@@ -41,19 +41,27 @@ async function ambilJendela(db = pool) {
 
 // Hitung demand harian dan std deviasi dari penjualan di dalam jendela. Hari tanpa penjualan dihitung 0.
 // null = belum bisa dihitung (n < 2 atau tidak ada penjualan di jendela).
-// Cut-off khusus obat (kolom obat.tanggal_cutoff, migrasi 028) menggantikan cut-off umum untuk obat itu saja.
+// Cut-off khusus obat (obat.tanggal_cutoff, migrasi 028) dan tanggal akhir data (obat.tanggal_akhir_data, migrasi 029)
+// menggantikan jendela umum untuk obat itu saja: awal = cut-off obat, akhir = tanggal akhir data (bila diisi, maks. hari ini).
 // Kolom kosong / belum ada → jendela umum dipakai apa adanya.
 async function jendelaObat(obat_id, jendelaUmum) {
   const { rows } = await pool.query(
-    `SELECT to_char(GREATEST(o.tanggal_cutoff, ${HARI_INI_WIB} - ${HARI_MAKS - 1}), 'YYYY-MM-DD') AS awal,
-            to_char(o.tanggal_cutoff, 'YYYY-MM-DD') AS cutoff,
-            (${HARI_INI_WIB} - GREATEST(o.tanggal_cutoff, ${HARI_INI_WIB} - ${HARI_MAKS - 1}) + 1)::int AS n
-     FROM obat o WHERE o.id = $1 AND o.tanggal_cutoff IS NOT NULL AND o.tanggal_cutoff <= ${HARI_INI_WIB}`,
+    `WITH b AS (
+       SELECT o.tanggal_cutoff AS cutoff,
+              LEAST(${HARI_INI_WIB}, COALESCE(o.tanggal_akhir_data, ${HARI_INI_WIB})) AS akhir
+       FROM obat o
+       WHERE o.id = $1 AND o.tanggal_cutoff IS NOT NULL AND o.tanggal_cutoff <= ${HARI_INI_WIB}
+     ), j AS (
+       SELECT cutoff, akhir, GREATEST(cutoff, akhir - ${HARI_MAKS - 1}) AS awal FROM b
+     )
+     SELECT to_char(cutoff, 'YYYY-MM-DD') AS cutoff, to_char(awal, 'YYYY-MM-DD') AS awal,
+            to_char(akhir, 'YYYY-MM-DD') AS akhir, (akhir - awal + 1)::int AS n
+     FROM j WHERE akhir >= awal`,
     [obat_id]
   ).catch((err) => (err.code === '42703' ? { rows: [] } : Promise.reject(err))); // 42703 = kolom belum ada
   if (!rows.length) return jendelaUmum;
   const r = rows[0];
-  return { ...jendelaUmum, cutoff: r.cutoff, awal: r.awal, n: r.n, cukup: r.n >= HARI_MINIMAL_CUKUP };
+  return { ...jendelaUmum, cutoff: r.cutoff, awal: r.awal, akhir: r.akhir, n: r.n, cukup: r.n >= HARI_MINIMAL_CUKUP };
 }
 
 async function hitungDemandDariRiwayat(obat_id, jendela) {
